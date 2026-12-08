@@ -1,0 +1,34 @@
+[Unit]
+Description=Liquidation Hunter - Crypto Liquidation Cascade Detection & Trading
+Documentation=https://github.com/your-org/liquidation-hunter
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=exec
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/liquidation-hunter
+EnvironmentFile=-/opt/liquidation-hunter/.env
+ExecStartPre=/usr/bin/docker compose pull
+ExecStart=/usr/bin/docker compose up --build
+ExecStop=/usr/bin/docker compose down
+TimeoutStartSec=120
+TimeoutStopSec=30
+Restart=always
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# Resource limits (adjust based on VPS size)
+MemoryLimit=2G
+CPUQuota=150%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=liquidation-hunter
+
+[Install]
+WantedBy=multi-user.target

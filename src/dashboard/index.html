@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquidation Hunter Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --accent-green: #3fb950;
+            --accent-red: #f85149;
+            --accent-yellow: #d29922;
+            --accent-blue: #58a6ff;
+            --accent-purple: #a371f7;
+        }
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .metric-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 16px;
+            transition: border-color 0.2s;
+        }
+
+        .metric-card:hover {
+            border-color: var(--accent-blue);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-dot.connected { background: var(--accent-green); }
+        .status-dot.disconnected { background: var(--accent-red); }
+        .status-dot.warning { background: var(--accent-yellow); }
+
+        .cascade-alert {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 200px;
+        }
+
+        table {
+            font-size: 12px;
+        }
+
+        th {
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover td {
+            background: var(--bg-tertiary);
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-long { background: rgba(63, 185, 80, 0.2); color: var(--accent-green); }
+        .badge-short { background: rgba(248, 81, 73, 0.2); color: var(--accent-red); }
+        .badge-none { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .badge-cascade { background: rgba(210, 153, 34, 0.2); color: var(--accent-yellow); }
+
+        .progress-bar {
+            height: 4px;
+            background: var(--bg-primary);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar-toggle {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                top: 0;
+                height: 100vh;
+                z-index: 50;
+                transition: left 0.3s;
+            }
+            .sidebar.open {
+                left: 0;
+            }
+            .sidebar-toggle {
+                display: block;
+            }
+            .main-content {
+                margin-left: 0 !important;
+            }
+        }
+
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: var(--bg-primary); }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar w-72 bg-[var(--bg-secondary)] border-r border-[var(--border)] flex flex-col hidden lg:block">
+        <div class="p-4 border-b border-[var(--border)]">
+            <h1 class="font-mono text-xl font-bold text-[var(--accent-green)]">LIQUIDATION HUNTER</h1>
+            <p class="text-xs text-[var(--text-muted)] mt-1">Cascade Detection System</p>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] active" data-tab="overview">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                Overview
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]" data-tab="hawkes">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Hawkes Intensity
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]" data-tab="ofi">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                Order Flow Imbalance
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]" data-tab="signals">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Trade Signals
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]" data-tab="positions">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Positions
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]" data-tab="performance">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Performance
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-[var(--text-muted)]">Connection</span>
+                <span id="ws-status" class="flex items-center gap-2 text-xs">
+                    <span class="status-dot disconnected"></span>
+                    <span>Disconnected</span>
+                </span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+                <span class="text-[var(--text-muted)]">Mode</span>
+                <span id="exec-mode" class="font-mono text-[var(--accent-blue)]">PAPER</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile sidebar toggle -->
+    <button class="sidebar-toggle lg:hidden fixed top-4 left-4 z-50 p-2 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg" onclick="toggleSidebar()">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+
+    <!-- Main Content -->
+    <main class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Top Bar -->
+        <header class="bg-[var(--bg-secondary)] border-b border-[var(--border)] px-4 py-3 lg:px-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <h2 id="page-title" class="text-lg font-semibold">Overview</h2>
+                    <div class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                        <span class="status-dot" id="header-ws-status"></span>
+                        <span>Last update: <span id="last-update" class="font-mono">--</span></span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-[var(--text-muted)]">Equity:</span>
+                        <span id="equity" class="font-mono font-semibold text-lg">$100,000.00</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-[var(--text-muted)]">Daily PnL:</span>
+                        <span id="daily-pnl" class="font-mono font-semibold">$0.00</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-[var(--text-muted)]">Drawdown:</span>
+                        <span id="drawdown" class="font-mono font-semibold text-[var(--accent-green)]">0.00%</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tab Content -->
+        <div class="flex-1 overflow-auto p-4 lg:p-6" id="tab-content">
+            <!-- Overview Tab -->
+            <div id="tab-overview" class="tab-pane">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="metric-card">
+                        <div class="text-xs text-[var(--text-muted)] mb-1">Total Trades</div>
+                        <div id="stat-trades" class="font-mono text-2xl font-bold">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="text-xs text-[var(--text-muted)] mb-1">Win Rate</div>
+                        <div id="stat-winrate" class="font-mono text-2xl font-bold">0.0%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="text-xs text-[var(--text-muted)] mb-1">Net PnL</div>
+                        <div id="stat-netpnl" class="font-mono text-2xl font-bold text-[var(--accent-green)]">$0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="text-xs text-[var(--text-muted)] mb-1">Total Fees</div>
+                        <div id="stat-fees" class="font-mono text-2xl font-bold text-[var(--accent-red)]">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Equity Curve -->
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">Equity Curve</h3>
+                        <div class="chart-container">
+                            <canvas id="equity-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Cascade Alerts -->
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2">
+                            Cascade Alerts
+                            <span id="cascade-count" class="badge badge-cascade">0 Active</span>
+                        </h3>
+                        <div id="cascade-alerts" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin">
+                            <p class="text-[var(--text-muted)] text-sm">No active cascades</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Symbol Summary Table -->
+                <div class="card">
+                    <h3 class="font-semibold p-4 border-b border-[var(--border)]">Symbol Overview</h3>
+                    <div class="overflow-x-auto scrollbar-thin">
+                        <table class="w-full">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th class="text-right">λ_long</th>
+                                    <th class="text-right">λ_short</th>
+                                    <th class="text-right">λ_net</th>
+                                    <th class="text-right">Cascade Ratio</th>
+                                    <th class="text-right">OFI</th>
+                                    <th>Direction</th>
+                                    <th class="text-right">Position</th>
+                                </tr>
+                            </thead>
+                            <tbody id="symbol-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hawkes Tab -->
+            <div id="tab-hawkes" class="tab-pane hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">λ_long (Long Liquidations → Downward Pressure)</h3>
+                        <div class="chart-container">
+                            <canvas id="hawkes-long-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">λ_short (Short Liquidations → Upward Pressure)</h3>
+                        <div class="chart-container">
+                            <canvas id="hawkes-short-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">λ_net (Directional Intensity)</h3>
+                        <div class="chart-container">
+                            <canvas id="hawkes-net-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">Cascade Ratio (max(λ)/μ)</h3>
+                        <div class="chart-container">
+                            <canvas id="cascade-ratio-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-3">Parameters</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="hawkes-params">
+                    </div>
+                </div>
+            </div>
+
+            <!-- OFI Tab -->
+            <div id="tab-ofi" class="tab-pane hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">OFI Time Series</h3>
+                        <div class="chart-container">
+                            <canvas id="ofi-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">Order Book Depth (Top 10)</h3>
+                        <div id="orderbook-display" class="font-mono text-sm space-y-1">
+                            <p class="text-[var(--text-muted)]">Waiting for data...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-3">OFI Levels Detail</h3>
+                    <div class="overflow-x-auto scrollbar-thin">
+                        <table class="w-full" id="ofi-levels-table">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Level</th>
+                                    <th class="text-right">Bid Qty</th>
+                                    <th class="text-right">Ask Qty</th>
+                                    <th class="text-right">Weight</th>
+                                    <th class="text-right">W×Bid</th>
+                                    <th class="text-right">W×Ask</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signals Tab -->
+            <div id="tab-signals" class="tab-pane hidden">
+                <div class="card p-4 mb-6">
+                    <h3 class="font-semibold mb-3">Recent Trade Signals</h3>
+                    <div class="overflow-x-auto scrollbar-thin">
+                        <table class="w-full" id="signals-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Symbol</th>
+                                    <th>Direction</th>
+                                    <th class="text-right">P(Up)</th>
+                                    <th class="text-right">Cascade</th>
+                                    <th class="text-right">OFI</th>
+                                    <th class="text-right">λ_net</th>
+                                    <th class="text-right">Edge</th>
+                                    <th class="text-right">Size</th>
+                                    <th>Reasons</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-3">Signal Thresholds</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="metric-card">
+                            <div class="text-xs text-[var(--text-muted)]">Cascade Threshold</div>
+                            <div class="font-mono text-lg" id="thresh-cascade">3.0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="text-xs text-[var(--text-muted)]">OFI Threshold</div>
+                            <div class="font-mono text-lg" id="thresh-ofi">0.15</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="text-xs text-[var(--text-muted)]">Min Edge</div>
+                            <div class="font-mono text-lg" id="thresh-edge">0.005</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="text-xs text-[var(--text-muted)]">Fee Buffer</div>
+                            <div class="font-mono text-lg" id="thresh-fee">0.0005</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Positions Tab -->
+            <div id="tab-positions" class="tab-pane hidden">
+                <div class="card p-4 mb-6">
+                    <h3 class="font-semibold mb-3">Open Positions</h3>
+                    <div class="overflow-x-auto scrollbar-thin">
+                        <table class="w-full" id="positions-table">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Side</th>
+                                    <th class="text-right">Entry</th>
+                                    <th class="text-right">Current</th>
+                                    <th class="text-right">Qty</th>
+                                    <th class="text-right">Notional</th>
+                                    <th class="text-right">Unrealized PnL</th>
+                                    <th class="text-right">Stop Loss</th>
+                                    <th class="text-right">Take Profit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="no-positions" class="text-[var(--text-muted)] text-center py-4 hidden">No open positions</p>
+                </div>
+
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-3">Position History</h3>
+                    <div class="overflow-x-auto scrollbar-thin">
+                        <table class="w-full" id="position-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Side</th>
+                                    <th class="text-right">Entry</th>
+                                    <th class="text-right">Exit</th>
+                                    <th class="text-right">Qty</th>
+                                    <th class="text-right">PnL</th>
+                                    <th>Exit Reason</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Tab -->
+            <div id="tab-performance" class="tab-pane hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">PnL Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="pnl-dist-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card p-4">
+                        <h3 class="font-semibold mb-3">Cumulative PnL</h3>
+                        <div class="chart-container">
+                            <canvas id="cumulative-pnl-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-3">Performance Metrics</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="perf-metrics">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // =====================================================================
+        // State & Configuration
+        // =====================================================================
+        const state = {
+            ws: null,
+            reconnectAttempts: 0,
+            maxReconnectAttempts: 10,
+            reconnectDelay: 1000,
+            data: {
+                symbols: {},
+                equity: 100000,
+                dailyPnl: 0,
+                drawdown: 0,
+                stats: {},
+                signals: [],
+                fills: [],
+                equityCurve: [],
+                cascadeAlerts: [],
+                positions: {},
+                orderBooks: {},
+            },
+            charts: {},
+            history: {
+                lambda_long: {},
+                lambda_short: {},
+                lambda_net: {},
+                cascade_ratio: {},
+                ofi: {},
+                equity: [],
+                timestamps: [],
+            },
+            maxHistoryPoints: 300,
+        };
+
+        const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];
+        const COLORS = {
+            long: '#3fb950',
+            short: '#f85149',
+            net: '#58a6ff',
+            cascade: '#d29922',
+            ofi: '#a371f7',
+            equity: '#58a6ff',
+        };
+
+        // =====================================================================
+        // WebSocket Connection
+        // =====================================================================
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+            state.ws = new WebSocket(wsUrl);
+
+            state.ws.onopen = () => {
+                console.log('WebSocket connected');
+                state.reconnectAttempts = 0;
+                updateConnectionStatus(true);
+            };
+
+            state.ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    handleMessage(msg);
+                } catch (e) {
+                    console.error('Failed to parse WS message:', e);
+                }
+            };
+
+            state.ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateConnectionStatus(false);
+                attemptReconnect();
+            };
+
+            state.ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        function attemptReconnect() {
+            if (state.reconnectAttempts >= state.maxReconnectAttempts) {
+                console.log('Max reconnect attempts reached');
+                return;
+            }
+
+            state.reconnectAttempts++;
+            const delay = Math.min(state.reconnectDelay * Math.pow(2, state.reconnectAttempts - 1), 30000);
+            console.log(`Reconnecting in ${delay}ms (attempt ${state.reconnectAttempts})`);
+            setTimeout(connectWebSocket, delay);
+        }
+
+        function updateConnectionStatus(connected) {
+            const dots = document.querySelectorAll('#ws-status .status-dot, #header-ws-status');
+            const texts = document.querySelectorAll('#ws-status span:last-child');
+
+            dots.forEach(dot => {
+                dot.classList.toggle('connected', connected);
+                dot.classList.toggle('disconnected', !connected);
+            });
+            texts.forEach(text => {
+                text.textContent = connected ? 'Connected' : 'Disconnected';
+            });
+        }
+
+        function handleMessage(msg) {
+            if (msg.type === 'live_update') {
+                state.data.symbols = msg.symbols || {};
+                state.data.equity = msg.equity || state.data.equity;
+                state.data.dailyPnl = msg.daily_pnl || 0;
+                state.data.drawdown = msg.daily_pnl / state.data.equity * 100 || 0;
+                state.data.openPositions = msg.open_positions || {};
+                state.data.cascadeAlerts = Object.values(msg.symbols || {}).filter(s => s.is_cascade);
+                state.data.recentSignals = msg.recent_signals || [];
+
+                updateDashboard();
+                updateCharts();
+            } else if (msg.type === 'pong') {
+                // Heartbeat response
+            }
+        }
+
+        // =====================================================================
+        // Dashboard Updates
+        // =====================================================================
+        function updateDashboard() {
+            // Update header stats
+            document.getElementById('equity').textContent = formatCurrency(state.data.equity);
+            document.getElementById('daily-pnl').textContent = formatCurrency(state.data.dailyPnl);
+            document.getElementById('daily-pnl').className = `font-mono font-semibold ${state.data.dailyPnl >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}`;
+            document.getElementById('drawdown').textContent = `${state.data.drawdown.toFixed(2)}%`;
+            document.getElementById('drawdown').className = `font-mono font-semibold ${state.data.drawdown > 5 ? 'text-[var(--accent-red)]' : 'text-[var(--accent-green)]'}`;
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+
+            // Update symbol table
+            updateSymbolTable();
+
+            // Update cascade alerts
+            updateCascadeAlerts();
+
+            // Update active tab content
+            const activeTab = document.querySelector('.nav-link.active')?.dataset.tab;
+            if (activeTab) {
+                renderTab(activeTab);
+            }
+        }
+
+        function updateSymbolTable() {
+            const tbody = document.getElementById('symbol-table-body');
+            if (!tbody) return;
+
+            const symbols = state.data.symbols;
+            const positions = state.data.openPositions;
+
+            tbody.innerHTML = SYMBOLS.map(sym => {
+                const data = symbols[sym] || {};
+                const pos = positions[sym] || {};
+
+                const lambdaLong = data.lambda_long || 0;
+                const lambdaShort = data.lambda_short || 0;
+                const lambdaNet = data.lambda_net || 0;
+                const cascadeRatio = data.cascade_ratio || 0;
+                const ofi = data.ofi || 0;
+                const isCascade = data.is_cascade || false;
+                const cascadeDir = data.cascade_direction || 'NONE';
+
+                let directionBadge = '<span class="badge badge-none">NEUTRAL</span>';
+                if (isCascade) {
+                    directionBadge = `<span class="badge badge-cascade cascade-alert">${cascadeDir} CASCADE</span>`;
+                } else if (lambdaNet > 0.001) {
+                    directionBadge = '<span class="badge badge-long">BULLISH</span>';
+                } else if (lambdaNet < -0.001) {
+                    directionBadge = '<span class="badge badge-short">BEARISH</span>';
+                }
+
+                let positionStr = '-';
+                if (pos.side) {
+                    const pnlClass = pos.unrealized_pnl >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]';
+                    positionStr = `
+                        <span class="${pos.side === 'LONG' ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'} font-medium">${pos.side}</span>
+                        <div class="text-xs ${pnlClass}">${formatCurrency(pos.unrealized_pnl)}</div>
+                    `;
+                }
+
+                return `
+                    <tr>
+                        <td class="font-mono font-medium">${sym}</td>
+                        <td class="text-right font-mono text-[var(--accent-red)]">${lambdaLong.toFixed(6)}</td>
+                        <td class="text-right font-mono text-[var(--accent-green)]">${lambdaShort.toFixed(6)}</td>
+                        <td class="text-right font-mono ${lambdaNet >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${lambdaNet.toFixed(6)}</td>
+                        <td class="text-right font-mono ${isCascade ? 'text-[var(--accent-yellow)] font-bold' : ''}">${cascadeRatio.toFixed(2)}x</td>
+                        <td class="text-right font-mono ${ofi >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${ofi.toFixed(3)}</td>
+                        <td>${directionBadge}</td>
+                        <td class="text-right">${positionStr}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateCascadeAlerts() {
+            const container = document.getElementById('cascade-alerts');
+            const countEl = document.getElementById('cascade-count');
+
+            if (state.data.cascadeAlerts.length === 0) {
+                container.innerHTML = '<p class="text-[var(--text-muted)] text-sm">No active cascades</p>';
+                countEl.textContent = '0 Active';
+                return;
+            }
+
+            countEl.textContent = `${state.data.cascadeAlerts.length} Active`;
+
+            container.innerHTML = state.data.cascadeAlerts.map(alert => `
+                <div class="p-3 bg-[var(--bg-tertiary)] border border-[var(--accent-yellow)]/30 rounded-lg cascade-alert">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono font-semibold text-[var(--accent-yellow)]">${alert.symbol || 'UNKNOWN'}</span>
+                        <span class="badge badge-cascade">${alert.cascade_direction} CASCADE</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 mt-2 text-xs">
+                        <div><span class="text-[var(--text-muted)]">Ratio:</span> <span class="font-mono">${alert.cascade_ratio.toFixed(2)}x</span></div>
+                        <div><span class="text-[var(--text-muted)]">λ_long:</span> <span class="font-mono text-[var(--accent-red)]">${alert.lambda_long.toFixed(6)}</span></div>
+                        <div><span class="text-[var(--text-muted)]">λ_short:</span> <span class="font-mono text-[var(--accent-green)]">${alert.lambda_short.toFixed(6)}</span></div>
+                        <div><span class="text-[var(--text-muted)]">λ_net:</span> <span class="font-mono">${alert.lambda_net.toFixed(6)}</span></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // =====================================================================
+        // Tab Rendering
+        // =====================================================================
+        function renderTab(tabName) {
+            switch (tabName) {
+                case 'hawkes': renderHawkesTab(); break;
+                case 'ofi': renderOFITab(); break;
+                case 'signals': renderSignalsTab(); break;
+                case 'positions': renderPositionsTab(); break;
+                case 'performance': renderPerformanceTab(); break;
+            }
+        }
+
+        function renderHawkesTab() {
+            // Update params display
+            const paramsContainer = document.getElementById('hawkes-params');
+            if (paramsContainer && SYMBOLS[0]) {
+                const data = state.data.symbols[SYMBOLS[0]];
+                if (data) {
+                    paramsContainer.innerHTML = `
+                        <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">μ (baseline)</div><div class="font-mono">${(data.lambda_long + data.lambda_short) / 2 || 0.001}</div></div>
+                        <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">α (excitation)</div><div class="font-mono">0.0005</div></div>
+                        <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">β (decay)</div><div class="font-mono">0.1</div></div>
+                        <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">α/β</div><div class="font-mono">0.005</div></div>
+                    `;
+                }
+            }
+        }
+
+        function renderOFITab() {
+            // Update order book display
+            const obContainer = document.getElementById('orderbook-display');
+            if (obContainer && SYMBOLS[0]) {
+                const data = state.data.symbols[SYMBOLS[0]];
+                if (data && data.ofi !== undefined) {
+                    obContainer.innerHTML = `
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <div class="text-[var(--text-muted)]">OFI</div>
+                            <div class="font-mono ${data.ofi >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${data.ofi.toFixed(4)}</div>
+                            <div></div>
+                            <div class="text-[var(--text-muted)]">Weighted Bid</div>
+                            <div class="font-mono text-[var(--accent-green)]">${data.weight_sum_bid?.toFixed(2) || '0'}</div>
+                            <div></div>
+                            <div class="text-[var(--text-muted)]">Weighted Ask</div>
+                            <div class="font-mono text-[var(--accent-red)]">${data.weight_sum_ask?.toFixed(2) || '0'}</div>
+                            <div></div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function renderSignalsTab() {
+            const tbody = document.querySelector('#signals-table tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = (state.data.recentSignals || []).slice(0, 50).map(sig => {
+                const dir = sig.direction || 'NONE';
+                const dirClass = dir === 'LONG' ? 'badge-long' : dir === 'SHORT' ? 'badge-short' : 'badge-none';
+                const timeStr = sig.timestamp_ns ? new Date(sig.timestamp_ns / 1e6).toLocaleTimeString() : '--';
+
+                return `
+                    <tr>
+                        <td class="font-mono text-xs">${timeStr}</td>
+                        <td class="font-mono">${sig.symbol || '-'}</td>
+                        <td><span class="badge ${dirClass}">${dir}</span></td>
+                        <td class="text-right font-mono">${(sig.probability_up || 0.5).toFixed(3)}</td>
+                        <td class="text-right font-mono">${(sig.cascade_ratio || 0).toFixed(2)}x</td>
+                        <td class="text-right font-mono ${(sig.ofi || 0) >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${(sig.ofi || 0).toFixed(3)}</td>
+                        <td class="text-right font-mono ${(sig.lambda_net || 0) >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${(sig.lambda_net || 0).toFixed(4)}</td>
+                        <td class="text-right font-mono ${(sig.edge || 0) > 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${(sig.edge || 0).toFixed(4)}</td>
+                        <td class="text-right font-mono">${formatCurrency(sig.position_size_usdt || 0)}</td>
+                        <td class="text-xs text-[var(--text-muted)]">${(sig.reasons || []).join(', ')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPositionsTab() {
+            const tbody = document.querySelector('#positions-table tbody');
+            const noPos = document.getElementById('no-positions');
+
+            if (!tbody) return;
+
+            const positions = state.data.openPositions;
+            const hasPositions = Object.keys(positions).length > 0;
+
+            noPos?.classList.toggle('hidden', hasPositions);
+
+            tbody.innerHTML = Object.entries(positions).map(([sym, pos]) => {
+                const pnlClass = pos.unrealized_pnl >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]';
+                const sideClass = pos.side === 'LONG' ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]';
+
+                return `
+                    <tr>
+                        <td class="font-mono font-medium">${sym}</td>
+                        <td class="font-medium ${sideClass}">${pos.side}</td>
+                        <td class="text-right font-mono">${pos.entry_price.toFixed(2)}</td>
+                        <td class="text-right font-mono">--</td>
+                        <td class="text-right font-mono">${pos.quantity.toFixed(6)}</td>
+                        <td class="text-right font-mono">${formatCurrency(pos.notional || pos.entry_price * pos.quantity)}</td>
+                        <td class="text-right font-mono ${pnlClass}">${formatCurrency(pos.unrealized_pnl)}</td>
+                        <td class="text-right font-mono">${pos.stop_loss?.toFixed(2) || '--'}</td>
+                        <td class="text-right font-mono">${pos.take_profit?.toFixed(2) || '--'}</td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="9" class="text-center text-[var(--text-muted)] py-4">No open positions</td></tr>';
+        }
+
+        function renderPerformanceTab() {
+            const metrics = state.data.stats;
+            const container = document.getElementById('perf-metrics');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Total Trades</div><div class="font-mono text-2xl">${metrics.total_trades || 0}</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Win Rate</div><div class="font-mono text-2xl text-[var(--accent-green)]">${((metrics.win_rate || 0) * 100).toFixed(1)}%</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Net PnL</div><div class="font-mono text-2xl ${(metrics.net_pnl || 0) >= 0 ? 'text-[var(--accent-green)]' : 'text-[var(--accent-red)]'}">${formatCurrency(metrics.net_pnl || 0)}</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Total Fees</div><div class="font-mono text-2xl text-[var(--accent-red)]">${formatCurrency(metrics.total_fees || 0)}</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Wins</div><div class="font-mono text-2xl text-[var(--accent-green)]">${metrics.wins || 0}</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Losses</div><div class="font-mono text-2xl text-[var(--accent-red)]">${metrics.losses || 0}</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Avg Win</div><div class="font-mono text-2xl">--</div></div>
+                <div class="metric-card"><div class="text-xs text-[var(--text-muted)]">Avg Loss</div><div class="font-mono text-2xl">--</div></div>
+            `;
+        }
+
+        // =====================================================================
+        // Charts
+        // =====================================================================
+        function initCharts() {
+            // Equity Chart
+            state.charts.equity = new Chart(document.getElementById('equity-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: [{
+                    label: 'Equity',
+                    data: [],
+                    borderColor: COLORS.equity,
+                    backgroundColor: 'rgba(88, 166, 255, 0.1)',
+                    fill: true,
+                    tension: 0.2,
+                    pointRadius: 0,
+                }]},
+                options: getChartOptions('$'),
+            });
+
+            // Hawkes Long
+            state.charts.hawkesLong = new Chart(document.getElementById('hawkes-long-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: SYMBOLS.map(sym => ({
+                    label: sym,
+                    data: [],
+                    borderColor: getSymbolColor(sym),
+                    backgroundColor: 'transparent',
+                    tension: 0.1,
+                    pointRadius: 0,
+                }))},
+                options: getChartOptions('λ'),
+            });
+
+            // Hawkes Short
+            state.charts.hawkesShort = new Chart(document.getElementById('hawkes-short-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: SYMBOLS.map(sym => ({
+                    label: sym,
+                    data: [],
+                    borderColor: getSymbolColor(sym),
+                    backgroundColor: 'transparent',
+                    tension: 0.1,
+                    pointRadius: 0,
+                }))},
+                options: getChartOptions('λ'),
+            });
+
+            // Hawkes Net
+            state.charts.hawkesNet = new Chart(document.getElementById('hawkes-net-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: SYMBOLS.map(sym => ({
+                    label: sym,
+                    data: [],
+                    borderColor: getSymbolColor(sym),
+                    backgroundColor: 'transparent',
+                    tension: 0.1,
+                    pointRadius: 0,
+                }))},
+                options: getChartOptions('λ_net'),
+            });
+
+            // Cascade Ratio
+            state.charts.cascadeRatio = new Chart(document.getElementById('cascade-ratio-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: SYMBOLS.map(sym => ({
+                    label: sym,
+                    data: [],
+                    borderColor: getSymbolColor(sym),
+                    backgroundColor: 'transparent',
+                    tension: 0.1,
+                    pointRadius: 0,
+                }))},
+                options: getChartOptions('Ratio'),
+            });
+
+            // OFI
+            state.charts.ofi = new Chart(document.getElementById('ofi-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: SYMBOLS.map(sym => ({
+                    label: sym,
+                    data: [],
+                    borderColor: getSymbolColor(sym),
+                    backgroundColor: 'transparent',
+                    tension: 0.1,
+                    pointRadius: 0,
+                }))},
+                options: getChartOptions('OFI', -1, 1),
+            });
+
+            // PnL Distribution
+            state.charts.pnlDist = new Chart(document.getElementById('pnl-dist-chart'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'PnL', data: [], backgroundColor: COLORS.equity }]},
+                options: getChartOptions('Count', 0, null, true),
+            });
+
+            // Cumulative PnL
+            state.charts.cumPnl = new Chart(document.getElementById('cumulative-pnl-chart'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Cumulative PnL', data: [], borderColor: COLORS.equity, fill: false }]},
+                options: getChartOptions('$'),
+            });
+        }
+
+        function getChartOptions(yLabel, min = null, max = null, isBar = false) {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                plugins: {
+                    legend: { display: true, labels: { color: 'var(--text-secondary)', font: { size: 11 } } },
+                    tooltip: { backgroundColor: 'var(--bg-tertiary)', titleColor: 'var(--text-primary)', bodyColor: 'var(--text-primary)', borderColor: 'var(--border)', borderWidth: 1 },
+                },
+                scales: {
+                    x: { grid: { color: 'var(--border)' }, ticks: { color: 'var(--text-muted)', maxTicksLimit: 10, font: { size: 10 } } },
+                    y: { grid: { color: 'var(--border)' }, ticks: { color: 'var(--text-muted)', font: { size: 10 } }, min, max, title: { display: true, text: yLabel, color: 'var(--text-secondary)', font: { size: 10 } } },
+                },
+                elements: { line: { borderWidth: 1.5 }, point: { radius: 0 } },
+            };
+        }
+
+        function getSymbolColor(symbol) {
+            const colors = { 'BTCUSDT': '#f7931a', 'ETHUSDT': '#627eea', 'SOLUSDT': '#00f3ff' };
+            return colors[symbol] || '#8b949e';
+        }
+
+        function updateCharts() {
+            const now = new Date();
+            const timeLabel = now.toLocaleTimeString();
+
+            // Add to history
+            state.history.timestamps.push(timeLabel);
+            if (state.history.timestamps.length > state.maxHistoryPoints) {
+                state.history.timestamps.shift();
+            }
+
+            // Equity
+            state.history.equity.push(state.data.equity);
+            if (state.history.equity.length > state.maxHistoryPoints) state.history.equity.shift();
+
+            updateChartData(state.charts.equity, state.history.timestamps, [state.history.equity]);
+
+            // Per-symbol Hawkes
+            SYMBOLS.forEach((sym, i) => {
+                const data = state.data.symbols[sym] || {};
+
+                // Initialize history arrays
+                if (!state.history.lambda_long[sym]) state.history.lambda_long[sym] = [];
+                if (!state.history.lambda_short[sym]) state.history.lambda_short[sym] = [];
+                if (!state.history.lambda_net[sym]) state.history.lambda_net[sym] = [];
+                if (!state.history.cascade_ratio[sym]) state.history.cascade_ratio[sym] = [];
+                if (!state.history.ofi[sym]) state.history.ofi[sym] = [];
+
+                state.history.lambda_long[sym].push(data.lambda_long || 0);
+                state.history.lambda_short[sym].push(data.lambda_short || 0);
+                state.history.lambda_net[sym].push(data.lambda_net || 0);
+                state.history.cascade_ratio[sym].push(data.cascade_ratio || 0);
+                state.history.ofi[sym].push(data.ofi || 0);
+
+                // Trim
+                Object.values(state.history).forEach(h => {
+                    if (h[sym] && h[sym].length > state.maxHistoryPoints) h[sym].shift();
+                });
+            });
+
+            // Update multi-series charts
+            updateMultiChart(state.charts.hawkesLong, state.history.timestamps, state.history.lambda_long);
+            updateMultiChart(state.charts.hawkesShort, state.history.timestamps, state.history.lambda_short);
+            updateMultiChart(state.charts.hawkesNet, state.history.timestamps, state.history.lambda_net);
+            updateMultiChart(state.charts.cascadeRatio, state.history.timestamps, state.history.cascade_ratio);
+            updateMultiChart(state.charts.ofi, state.history.timestamps, state.history.ofi);
+        }
+
+        function updateChartData(chart, labels, datasets) {
+            if (!chart) return;
+            chart.data.labels = labels;
+            chart.data.datasets.forEach((ds, i) => { ds.data = datasets[i] || []; });
+            chart.update('none');
+        }
+
+        function updateMultiChart(chart, labels, seriesMap) {
+            if (!chart) return;
+            chart.data.labels = labels;
+            chart.data.datasets.forEach((ds, i) => {
+                const sym = SYMBOLS[i];
+                ds.data = seriesMap[sym] || [];
+            });
+            chart.update('none');
+        }
+
+        // =====================================================================
+        // Navigation
+        // =====================================================================
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const tab = link.dataset.tab;
+                switchTab(tab);
+            });
+        });
+
+        function switchTab(tabName) {
+            // Update nav links
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabName}"]`)?.classList.add('active');
+
+            // Update tab panes
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
+
+            // Update title
+            const titles = {
+                'overview': 'Overview',
+                'hawkes': 'Hawkes Intensity',
+                'ofi': 'Order Flow Imbalance',
+                'signals': 'Trade Signals',
+                'positions': 'Positions',
+                'performance': 'Performance',
+            };
+            document.getElementById('page-title').textContent = titles[tabName] || 'Overview';
+
+            // Render tab content
+            renderTab(tabName);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // =====================================================================
+        // Utilities
+        // =====================================================================
+        function formatCurrency(val) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USDT',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(val);
+        }
+
+        // =====================================================================
+        // Initialization
+        // =====================================================================
+        function init() {
+            initCharts();
+            connectWebSocket();
+            switchTab('overview');
+
+            // Load initial stats via REST
+            fetch('/api/stats').then(r => r.json()).then(data => {
+                state.data.stats = data;
+                renderPerformanceTab();
+            }).catch(console.error);
+
+            fetch('/api/symbols').then(r => r.json()).then(data => {
+                // Symbols loaded
+            }).catch(console.error);
+        }
+
+        // Start when DOM ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

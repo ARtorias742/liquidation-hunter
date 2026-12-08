@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  liquidation-hunter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: liquidation-hunter
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - EXECUTION_MODE=${EXECUTION_MODE:-paper}
+      - ALLOW_LIVE_TRADING=${ALLOW_LIVE_TRADING:-false}
+      - BINANCE_API_KEY=${BINANCE_API_KEY}
+      - BINANCE_API_SECRET=${BINANCE_API_SECRET}
+      - SYMBOLS=${SYMBOLS:-BTCUSDT,ETHUSDT,SOLUSDT}
+      - HAWKES_MU=${HAWKES_MU:-0.001}
+      - HAWKES_ALPHA=${HAWKES_ALPHA:-0.0005}
+      - HAWKES_BETA=${HAWKES_BETA:-0.1}
+      - OFI_LEVELS=${OFI_LEVELS:-10}
+      - OFI_DEPTH_DECAY=${OFI_DEPTH_DECAY:-0.3}
+      - CASCADE_THRESHOLD=${CASCADE_THRESHOLD:-3.0}
+      - OFI_THRESHOLD=${OFI_THRESHOLD:-0.15}
+      - MIN_EDGE=${MIN_EDGE:-0.005}
+      - FEE_BUFFER=${FEE_BUFFER:-0.0005}
+      - MAX_POSITION_USDT=${MAX_POSITION_USDT:-5000}
+      - MAX_DAILY_DRAWDOWN=${MAX_DAILY_DRAWDOWN:-0.05}
+      - SIGNAL_COOLDOWN_SECONDS=${SIGNAL_COOLDOWN_SECONDS:-30}
+      - MAX_OPEN_POSITIONS=${MAX_OPEN_POSITIONS:-3}
+      - PAPER_LATENCY_MS=${PAPER_LATENCY_MS:-250}
+      - TAKER_FEE_RATE=${TAKER_FEE_RATE:-0.0005}
+      - DATABASE_PATH=/app/data/trades.db
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - WS_HEARTBEAT_INTERVAL=${WS_HEARTBEAT_INTERVAL:-30}
+      - DASHBOARD_HOST=0.0.0.0
+      - DASHBOARD_PORT=8000
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./.env:/app/.env:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional: Prometheus metrics exporter (if you add metrics later)
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   ports:
+  #     - "9090:9090"
+  #   volumes:
+  #     - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  # Optional: Grafana for visualization
+  # grafana:
+  #   image: grafana/grafana:latest
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./deploy/grafana:/etc/grafana/provisioning
+  #   environment:
+  #     - GF_SECURITY_ADMIN_USER=admin
+  #     - GF_SECURITY_ADMIN_PASSWORD=admin
+
+networks:
+  default:
+    name: liquidation-hunter-network

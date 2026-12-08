@@ -1,0 +1,9 @@
+{"event_type": "depth", "symbol": "BTCUSDT", "bids": [[50000.0, 1.0], [49999.5, 2.0], [49999.0, 1.5]], "asks": [[50001.0, 1.0], [50001.5, 2.0], [50002.0, 1.5]], "timestamp_exchange": 1700000000000, "last_update_id": 1000}
+{"event_type": "depth", "symbol": "BTCUSDT", "bids": [[50000.0, 1.0], [49999.5, 2.0], [49999.0, 1.5]], "asks": [[50001.0, 1.0], [50001.5, 2.0], [50002.0, 1.5]], "timestamp_exchange": 1700000000100, "last_update_id": 1001}
+{"event_type": "depth", "symbol": "BTCUSDT", "bids": [[50000.5, 1.0], [50000.0, 2.0], [49999.5, 1.5]], "asks": [[50001.5, 1.0], [50002.0, 2.0], [50002.5, 1.5]], "timestamp_exchange": 1700000000200, "last_update_id": 1002}
+{"event_type": "liquidation", "symbol": "BTCUSDT", "side": "SELL", "price": 50000.0, "quantity": 0.5, "timestamp_exchange": 1700000000250}
+{"event_type": "depth", "symbol": "BTCUSDT", "bids": [[50000.5, 1.0], [50000.0, 2.0], [49999.5, 1.5]], "asks": [[50001.5, 1.0], [50002.0, 2.0], [50002.5, 1.5]], "timestamp_exchange": 1700000000300, "last_update_id": 1003}
+{"event_type": "liquidation", "symbol": "BTCUSDT", "side": "SELL", "price": 50000.5, "quantity": 1.0, "timestamp_exchange": 1700000000350}
+{"event_type": "depth", "symbol": "BTCUSDT", "bids": [[50000.5, 1.0], [50000.0, 2.0], [49999.5, 1.5]], "asks": [[50001.5, 1.0], [50002.0, 2.0], [50002.5, 1.5]], "timestamp_exchange": 1700000000400, "last_update_id": 1004}
+{"event_type": "depth", "symbol": "ETHUSDT", "bids": [[3000.0, 10.0], [2999.5, 5.0], [2999.0, 3.0]], "asks": [[3001.0, 10.0], [3001.5, 5.0], [3002.0, 3.0]], "timestamp_exchange": 1700000000000, "last_update_id": 2000}
+{"event_type": "liquidation", "symbol": "ETHUSDT", "side": "BUY", "price": 3000.0, "quantity": 5.0, "timestamp_exchange": 1700000000100}

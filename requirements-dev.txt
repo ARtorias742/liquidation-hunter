@@ -1,0 +1,18 @@
+# Development tools
+ruff==0.4.0
+mypy==1.10.0
+black==24.3.0
+isort==5.13.2
+
+# Testing extras
+pytest-mock==3.14.0
+pytest-timeout==2.3.1
+pytest-xdist==3.5.0
+
+# Documentation
+mkdocs==1.5.3
+mkdocs-material==9.5.14
+
+# Profiling
+py-spy==0.3.14
+snakeviz==2.2.1
