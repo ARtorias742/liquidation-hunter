@@ -176,6 +176,21 @@ async def root():
 
 
 @app.get("/api/health")
+
+@app.get("/api/ready")
+async def ready():
+    """Readiness check for orchestration."""
+    try:
+        # Verify critical components
+        if not state.hawkes:
+            return {"status": "not ready", "reason": "Hawkes not initialized"}
+        if not state.ofi:
+            return {"status": "not ready", "reason": "OFI not initialized"}
+        if not state.signal_engine:
+            return {"status": "not ready", "reason": "Signal engine not initialized"}
+        return {"status": "ready", "components": "healthy"}
+    except Exception as e:
+        return {"status": "not ready", "error": str(e)}
 async def health():
     return {"status": "ok", "timestamp": time.time()}
 
