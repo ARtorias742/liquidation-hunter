@@ -292,7 +292,7 @@ The system implements:
 
 ## 📝 License
 
-MIT License - see LICENSE file for details.
+GPL-3.0-or-later - see LICENSE file for details.
 
 ## 🤝 Contributing
 
