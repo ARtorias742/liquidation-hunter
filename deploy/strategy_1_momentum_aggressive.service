@@ -1,0 +1,40 @@
+[Unit]
+Description=Liquidation Hunter - Strategy 1: Momentum Aggressive
+Documentation=https://github.com/your-org/liquidation-hunter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+WorkingDirectory=/home/ubuntu/repos/liquidation-hunter
+ExecStart=/home/ubuntu/repos/liquidation-hunter/.venv/bin/python -m src.main
+Restart=on-failure
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# Load strategy-specific environment
+EnvironmentFile=-/home/ubuntu/repos/liquidation-hunter/strategies/strategy_1_momentum_aggressive.env
+
+# Resource limits
+MemoryHigh=1G
+MemoryMax=1.5G
+MemorySwapMax=0
+CPUQuota=30%
+
+# Security (user-service compatible)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/repos/liquidation-hunter/data /home/ubuntu/repos/liquidation-hunter/logs
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lh-strategy-1
+
+[Install]
+WantedBy=default.target

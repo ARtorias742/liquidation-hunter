@@ -71,7 +71,7 @@ class LiquidationHunter:
         clock: Clock | None = None,
     ):
         self.settings = settings
-        self.symbols = settings.symbols
+        self.symbols = settings.symbols_list
         self.clock = clock or LiveClock()
 
         # Core components
@@ -121,7 +121,7 @@ class LiquidationHunter:
     async def _start_live_feed(self) -> None:
         """Start live WebSocket feed from Binance."""
         self.ws_client = await create_binance_ws_client(
-            symbols=self.symbols,
+            symbols=self.settings.symbols_list,
             ws_base_url=self.settings.ws_base_url,
             on_liquidation=self._on_liquidation,
             on_depth=self._on_depth,

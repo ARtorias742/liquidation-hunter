@@ -1,0 +1,36 @@
+[Unit]
+Description=Liquidation Hunter - Strategy 4: Equity Mean Reversion (NSE)
+Documentation=https://github.com/your-org/liquidation-hunter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+WorkingDirectory=/home/ubuntu/repos/liquidation-hunter
+ExecStart=/home/ubuntu/repos/liquidation-hunter/.venv/bin/python -m src.main
+Restart=on-failure
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+EnvironmentFile=-/home/ubuntu/repos/liquidation-hunter/strategies/strategy_4_equity_mean_reversion.env
+
+MemoryHigh=1G
+MemoryMax=1.5G
+MemorySwapMax=0
+CPUQuota=30%
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/repos/liquidation-hunter/data /home/ubuntu/repos/liquidation-hunter/logs
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lh-strategy-4
+
+[Install]
+WantedBy=default.target

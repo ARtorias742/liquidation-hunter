@@ -92,17 +92,15 @@ class Settings(BaseSettings):
     # ---------------------------------------------------------------------
     # Symbols & Market Data
     # ---------------------------------------------------------------------
-    symbols: list[str] = Field(
-        default=["BTCUSDT", "ETHUSDT", "SOLUSDT"],
-        description="USDT-margined perpetual futures symbols to track",
+    symbols: str = Field(
+        default="BTCUSDT,ETHUSDT,SOLUSDT",
+        description="USDT-margined perpetual futures symbols to track (comma-separated)",
     )
 
-    @field_validator("symbols", mode="before")
-    @classmethod
-    def parse_symbols(cls, v: str | list[str]) -> list[str]:
-        if isinstance(v, str):
-            return [s.strip().upper() for s in v.split(",") if s.strip()]
-        return [s.upper() for s in v]
+    @property
+    def symbols_list(self) -> list[str]:
+        """Get symbols as a list."""
+        return [s.strip().upper() for s in self.symbols.split(",") if s.strip()]
 
     # ---------------------------------------------------------------------
     # Hawkes Process Parameters
@@ -242,6 +240,11 @@ class Settings(BaseSettings):
     # ---------------------------------------------------------------------
     # Paper Trading Simulation Parameters
     # ---------------------------------------------------------------------
+    initial_equity: float = Field(
+        default=100000.0,
+        gt=0,
+        description="Initial equity for paper trading (USDT)",
+    )
     paper_latency_ms: int = Field(
         default=250,
         ge=0,
@@ -329,6 +332,75 @@ class Settings(BaseSettings):
     feed_ws_url: str = Field(
         default="",
         description="Custom WebSocket URL override (for testing)",
+    )
+
+    # ---------------------------------------------------------------------
+    # NSE (Indian Equities) Configuration
+    # ---------------------------------------------------------------------
+    nse_enabled: bool = Field(
+        default=False,
+        description="Enable NSE equity feed",
+    )
+    nse_symbols: str = Field(
+        default="",
+        description="NSE symbols (comma-separated)",
+    )
+    nse_vendor: str = Field(
+        default="kite",
+        description="NSE data vendor: kite, angel, upstox, truedata, globaldf",
+    )
+    nse_api_key: str = Field(
+        default="",
+        description="NSE API key",
+    )
+    nse_api_secret: str = Field(
+        default="",
+        description="NSE API secret",
+    )
+    nse_access_token: str = Field(
+        default="",
+        description="NSE access token",
+    )
+
+    # ---------------------------------------------------------------------
+    # MCX (Indian Commodities) Configuration
+    # ---------------------------------------------------------------------
+    mcx_enabled: bool = Field(
+        default=False,
+        description="Enable MCX commodity feed",
+    )
+    mcx_symbols: str = Field(
+        default="",
+        description="MCX commodities (comma-separated)",
+    )
+    mcx_vendor: str = Field(
+        default="kite",
+        description="MCX data vendor: kite, angel, upstox, truedata, globaldf",
+    )
+    mcx_api_key: str = Field(
+        default="",
+        description="MCX API key",
+    )
+    mcx_api_secret: str = Field(
+        default="",
+        description="MCX API secret",
+    )
+    mcx_access_token: str = Field(
+        default="",
+        description="MCX access token",
+    )
+
+    # ---------------------------------------------------------------------
+    # Replay Configuration
+    # ---------------------------------------------------------------------
+    replay_file: str = Field(
+        default="",
+        description="Replay file path",
+    )
+    replay_speed: float = Field(
+        default=1.0,
+        gt=0,
+        description="Replay speed factor",
     )
 
     # ---------------------------------------------------------------------
@@ -421,6 +493,29 @@ class Settings(BaseSettings):
         if self.delta_env == "testnet":
             return self.delta_testnet_base_url
         return self.delta_live_base_url
+
+    # ---------------------------------------------------------------------
+    # NSE (Indian Equities) Properties
+    # ---------------------------------------------------------------------
+    # These are now direct fields, no property needed
+
+    # ---------------------------------------------------------------------
+    # MCX (Indian Commodities) Properties
+    # ---------------------------------------------------------------------
+    # These are now direct fields, no property needed
+
+    # ---------------------------------------------------------------------
+    # Binance-specific symbols (separate from NSE/MCX)
+    # ---------------------------------------------------------------------
+    @property
+    def binance_symbols(self) -> list[str]:
+        """Binance-specific symbols."""
+        return self.symbols_list
+
+    # ---------------------------------------------------------------------
+    # Replay Properties (direct fields now)
+    # ---------------------------------------------------------------------
+    # replay_file and replay_speed are direct fields
 
 
 @lru_cache(maxsize=1)

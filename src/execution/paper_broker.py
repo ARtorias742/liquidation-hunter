@@ -127,14 +127,14 @@ class PaperBroker:
 
     def __init__(
         self,
-        initial_equity: float = 100000.0,
+        initial_equity: float | None = None,
         settings=None,
         clock=None,
     ):
         from src.clock import Clock, LiveClock
         self.settings = settings or get_settings()
-        self.initial_equity = initial_equity
-        self.equity = initial_equity
+        self.initial_equity = initial_equity or self.settings.initial_equity
+        self.equity = self.initial_equity
         self.positions: dict[str, Position] = {}
         self.open_orders: list[Order] = []
         self.fills_history: list[Fill] = []
@@ -159,7 +159,7 @@ class PaperBroker:
         # Stats
         self.total_fees = 0.0
         self.total_trades = 0
-        self.daily_start_equity = initial_equity
+        self.daily_start_equity = self.initial_equity
 
     def _init_db(self) -> None:
         """Initialize SQLite database with required tables."""

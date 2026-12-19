@@ -1,0 +1,12 @@
+============================================================
+LIQUIDATION HUNTER - TRADING SUMMARY REPORT
+============================================================
+Generated: 2026-12-19 12:38:20
+
+EQUITY SUMMARY:
+  Starting Equity: 24.00 USDT
+  Current Equity:  24.00 USDT
+  Total Return:    +0.00%
+  Max Drawdown:    0.00%
+
+============================================================

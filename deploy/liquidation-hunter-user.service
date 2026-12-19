@@ -1,0 +1,42 @@
+[Unit]
+Description=Liquidation Hunter - Crypto Liquidation Cascade Detection & Trading (User Service)
+Documentation=https://github.com/your-org/liquidation-hunter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+# Run from the project directory
+WorkingDirectory=/home/ubuntu/repos/liquidation-hunter
+# Use the virtual environment python
+ExecStart=/home/ubuntu/repos/liquidation-hunter/.venv/bin/python -m src.main
+Restart=on-failure
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# Load environment from .env file
+EnvironmentFile=-/home/ubuntu/repos/liquidation-hunter/.env
+
+# Hard resource limits (adjust based on your system)
+MemoryHigh=1.5G
+MemoryMax=2G
+MemorySwapMax=0
+CPUQuota=50%
+
+# Security hardening (compatible with user services)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/repos/liquidation-hunter/data /home/ubuntu/repos/liquidation-hunter/logs
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=liquidation-hunter
+
+[Install]
+WantedBy=default.target
