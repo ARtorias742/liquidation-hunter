@@ -1,0 +1,33 @@
+{
+  "experiment_id": "live_crypto_full_20261223_105437",
+  "name": "Live Analysis: live_crypto_full",
+  "description": "Live market analysis for 2 minutes",
+  "asset_class": "multi",
+  "platform": "multi",
+  "symbols": [],
+  "strategy_name": "Live_Analysis",
+  "strategy_params": {},
+  "data_config": {
+    "feeds": [
+      {
+        "name": "binance_crypto",
+        "exchange": "binance",
+        "symbols": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT",
+          "BNBUSDT",
+          "XRPUSDT",
+          "ADAUSDT"
+        ],
+        "kwargs": {
+          "testnet": false
+        }
+      }
+    ]
+  },
+  "risk_params": {},
+  "created_at": "2026-12-23T10:54:37.166239",
+  "git_commit": "",
+  "parent_experiment_id": ""
+}

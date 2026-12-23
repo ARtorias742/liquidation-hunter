@@ -274,7 +274,7 @@ class ExperimentManager:
                     net_pnl, max_drawdown_pct, max_drawdown_abs, sharpe_ratio,
                     sortino_ratio, profit_factor, avg_hold_seconds,
                     monthly_extrapolation, target_hit, error_message, metrics
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 result.experiment_id, result.start_time, result.end_time,
                 result.duration_seconds, result.status,

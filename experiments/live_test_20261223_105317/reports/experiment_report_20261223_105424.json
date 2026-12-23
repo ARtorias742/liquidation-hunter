@@ -1,0 +1,54 @@
+{
+  "experiment": {
+    "experiment_id": "live_test_20261223_105317",
+    "name": "Live Analysis: live_test",
+    "description": "Live market analysis for 1 minutes",
+    "asset_class": "multi",
+    "platform": "multi",
+    "symbols": "[]",
+    "strategy_name": "Live_Analysis",
+    "strategy_params": "{}",
+    "data_config": "{\"feeds\": [{\"name\": \"binance_crypto\", \"exchange\": \"binance\", \"symbols\": [\"BTCUSDT\", \"ETHUSDT\"], \"kwargs\": {\"testnet\": false}}]}",
+    "risk_params": "{}",
+    "created_at": "2026-12-23T10:53:17.853288",
+    "git_commit": "",
+    "parent_experiment_id": "",
+    "status": "completed"
+  },
+  "result": {
+    "experiment_id": "live_test_20261223_105317",
+    "start_time": "2026-12-23T10:53:17.863348",
+    "end_time": "2026-12-23T10:54:24.463199",
+    "duration_seconds": 66.599851,
+    "status": "completed",
+    "total_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate": 0.0,
+    "total_pnl": 0.0,
+    "total_fees": 0.0,
+    "net_pnl": 0.0,
+    "max_drawdown_pct": 0.0,
+    "max_drawdown_abs": 0.0,
+    "sharpe_ratio": 0.0,
+    "sortino_ratio": 0.0,
+    "profit_factor": 0.0,
+    "avg_hold_seconds": 0.0,
+    "monthly_extrapolation": 0.0,
+    "target_hit": 0,
+    "error_message": "",
+    "metrics": "{\"symbols_analyzed\": 2, \"total_events\": 1141, \"clusters_detected\": 0}"
+  },
+  "changes": [
+    {
+      "id": 651,
+      "timestamp": "2026-12-23T10:53:17.859942",
+      "experiment_id": "live_test_20261223_105317",
+      "param_path": "experiment_created",
+      "old_value": "",
+      "new_value": "ExperimentConfig(experiment_id='live_test_20261223_105317', name='Live Analysis: live_test', description='Live market analysis for 1 minutes', asset_class='multi', platform='multi', symbols=[], strategy_name='Live_Analysis', strategy_params={}, data_config={'feeds': [{'name': 'binance_crypto', 'exchange': 'binance', 'symbols': ['BTCUSDT', 'ETHUSDT'], 'kwargs': {'testnet': False}}]}, risk_params={}, created_at='2026-12-23T10:53:17.853288', git_commit='', parent_experiment_id='')",
+      "reason": "auto",
+      "changed_by": "auto"
+    }
+  ]
+}

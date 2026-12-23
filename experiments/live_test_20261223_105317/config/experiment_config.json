@@ -1,0 +1,29 @@
+{
+  "experiment_id": "live_test_20261223_105317",
+  "name": "Live Analysis: live_test",
+  "description": "Live market analysis for 1 minutes",
+  "asset_class": "multi",
+  "platform": "multi",
+  "symbols": [],
+  "strategy_name": "Live_Analysis",
+  "strategy_params": {},
+  "data_config": {
+    "feeds": [
+      {
+        "name": "binance_crypto",
+        "exchange": "binance",
+        "symbols": [
+          "BTCUSDT",
+          "ETHUSDT"
+        ],
+        "kwargs": {
+          "testnet": false
+        }
+      }
+    ]
+  },
+  "risk_params": {},
+  "created_at": "2026-12-23T10:53:17.853288",
+  "git_commit": "",
+  "parent_experiment_id": ""
+}
