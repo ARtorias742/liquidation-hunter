@@ -78,6 +78,7 @@ class Position:
     unrealized_pnl: float = 0.0
     realized_pnl: float = 0.0
     is_open: bool = True
+    trade_id: str = ""  # Trade ID from fill for logging
 
     @property
     def notional(self) -> float:
@@ -178,7 +179,6 @@ class PaperBroker:
                     lambda_net REAL,
                     edge REAL,
                     position_size_usdt REAL,
-                    entry_price REAL,
                     reasons TEXT
                 )
             """)
@@ -328,6 +328,7 @@ class PaperBroker:
             entry_time_ns=self.clock.now_ns(),
             stop_loss=self._calculate_stop_loss(position_side, fill_price),
             take_profit=self._calculate_take_profit(position_side, fill_price),
+            trade_id=fill.trade_id,
         )
         self.positions[signal.symbol] = position
 
@@ -468,8 +469,8 @@ class PaperBroker:
                 INSERT INTO signals (
                     timestamp_ns, symbol, direction, probability_up,
                     cascade_ratio, ofi, lambda_long, lambda_short,
-                    lambda_net, edge, position_size_usdt, entry_price, reasons
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    lambda_net, edge, position_size_usdt, reasons
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 signal.timestamp_ns,
                 signal.symbol,
@@ -482,7 +483,6 @@ class PaperBroker:
                 signal.lambda_net,
                 signal.edge,
                 signal.position_size_usdt,
-                signal.entry_price,
                 str([r.value for r in signal.reasons]),
             ))
 

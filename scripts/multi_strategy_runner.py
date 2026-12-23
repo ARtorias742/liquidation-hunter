@@ -519,7 +519,7 @@ class StrategyInstance:
                     self._kill_switch_hit = True
                     await self._flatten_all_positions()
 
-                # Log equity
+                # Log equity to unified database
                 now = time.monotonic()
                 if now - last_equity_log >= equity_log_interval:
                     self.db.log_equity(
@@ -527,7 +527,6 @@ class StrategyInstance:
                         daily_pnl, drawdown_pct, drawdown_abs,
                         len([p for p in self.broker.positions.values() if p.is_open])
                     )
-                    self.broker.log_equity()
                     last_equity_log = now
 
             except asyncio.CancelledError:

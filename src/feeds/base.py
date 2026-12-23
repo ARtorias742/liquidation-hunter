@@ -43,6 +43,14 @@ class LiquidationEvent:
 
     def __post_init__(self) -> None:
         self.notional_usd = self.price * self.quantity
+        self.size_weight = self._compute_size_weight()
+
+    def _compute_size_weight(self) -> float:
+        """Size weight for Hawkes excitation (log1p normalized notional)."""
+        from src.config import get_settings
+        w_ref = get_settings().hawkes_w_ref
+        import math
+        return math.log1p(self.notional_usd / w_ref)
 
     @property
     def is_long_liquidation(self) -> bool:
