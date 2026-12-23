@@ -1,0 +1,35 @@
+{
+  "experiment_id": "live_reanalysis_20261223_144125",
+  "name": "Live Analysis: live_reanalysis",
+  "description": "Live market analysis for 3 minutes",
+  "asset_class": "multi",
+  "platform": "multi",
+  "symbols": [],
+  "strategy_name": "Live_Analysis",
+  "strategy_params": {},
+  "data_config": {
+    "feeds": [
+      {
+        "name": "binance_crypto",
+        "exchange": "binance",
+        "symbols": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT",
+          "BNBUSDT",
+          "XRPUSDT",
+          "ADAUSDT",
+          "DOGEUSDT",
+          "MATICUSDT"
+        ],
+        "kwargs": {
+          "testnet": false
+        }
+      }
+    ]
+  },
+  "risk_params": {},
+  "created_at": "2026-12-23T14:41:25.004788",
+  "git_commit": "",
+  "parent_experiment_id": ""
+}
