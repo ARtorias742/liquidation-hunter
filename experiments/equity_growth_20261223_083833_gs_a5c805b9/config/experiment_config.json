@@ -1,0 +1,55 @@
+{
+  "experiment_id": "equity_growth_20261223_083833_gs_a5c805b9",
+  "name": "Equity Growth Baseline [GS: {'strategy_params.min_composite_score': 50, 'strategy_params.risk_per_trade_pct': 0.015, 'strategy_params.max_hold_days': 10, 'strategy_params.max_position_pct': 0.25}]",
+  "description": "Grid search: {'strategy_params.min_composite_score': 50, 'strategy_params.risk_per_trade_pct': 0.015, 'strategy_params.max_hold_days': 10, 'strategy_params.max_position_pct': 0.25}",
+  "asset_class": "equity",
+  "platform": "nse",
+  "symbols": [
+    "RELIANCE",
+    "TCS",
+    "HDFCBANK",
+    "INFY",
+    "ICICIBANK",
+    "SBIN",
+    "BHARTIARTL",
+    "TRENT",
+    "DMART",
+    "BAJFINANCE",
+    "HINDALCO",
+    "JSWSTEEL",
+    "COALINDIA"
+  ],
+  "strategy_name": "Equity_Growth_Value",
+  "strategy_params": {
+    "growth_weight": 0.35,
+    "value_weight": 0.25,
+    "quality_weight": 0.25,
+    "momentum_weight": 0.15,
+    "min_composite_score": 50,
+    "setup_types": [
+      "BREAKOUT",
+      "MOMENTUM",
+      "TURNAROUND"
+    ],
+    "max_hold_days": 20,
+    "risk_per_trade_pct": 0.02,
+    "max_position_pct": 0.2,
+    "strategy_params": {
+      "min_composite_score": 50,
+      "risk_per_trade_pct": 0.015,
+      "max_hold_days": 10,
+      "max_position_pct": 0.25
+    }
+  },
+  "data_config": {
+    "source": "live",
+    "lookback_days": 30
+  },
+  "risk_params": {
+    "capital": 2000,
+    "target_monthly": 50
+  },
+  "created_at": "2026-12-23T08:38:37.283335",
+  "git_commit": "",
+  "parent_experiment_id": "equity_growth_20261223_083833"
+}

@@ -1,0 +1,44 @@
+{
+  "experiment_id": "commodity_trend_20261223_083833_gs_31f4663c",
+  "name": "Commodity Trend Baseline [GS: {'strategy_params.CASCADE_THRESHOLD': 4.0, 'strategy_params.OFI_THRESHOLD': 0.25, 'strategy_params.MAX_HOLD_SECONDS': 1800}]",
+  "description": "Grid search: {'strategy_params.CASCADE_THRESHOLD': 4.0, 'strategy_params.OFI_THRESHOLD': 0.25, 'strategy_params.MAX_HOLD_SECONDS': 1800}",
+  "asset_class": "commodity",
+  "platform": "mcx",
+  "symbols": [
+    "GOLD",
+    "SILVER",
+    "CRUDEOIL",
+    "COPPER",
+    "ZINC",
+    "NATURALGAS"
+  ],
+  "strategy_name": "Commodity_Trend_Follower",
+  "strategy_params": {
+    "HAWKES_MU": 0.0008,
+    "HAWKES_ALPHA": 0.0006,
+    "HAWKES_BETA": 0.1,
+    "CASCADE_THRESHOLD": 3.5,
+    "OFI_THRESHOLD": 0.2,
+    "MIN_EDGE": 0.004,
+    "MAX_POSITION_USDT": 20000,
+    "RISK_PER_TRADE_PCT": 0.01,
+    "MAX_HOLD_SECONDS": 1800,
+    "MAX_DAILY_DRAWDOWN": 0.05,
+    "strategy_params": {
+      "CASCADE_THRESHOLD": 4.0,
+      "OFI_THRESHOLD": 0.25,
+      "MAX_HOLD_SECONDS": 1800
+    }
+  },
+  "data_config": {
+    "source": "live",
+    "duration_hours": 2
+  },
+  "risk_params": {
+    "capital": 2000,
+    "target_monthly": 50
+  },
+  "created_at": "2026-12-23T08:38:39.308919",
+  "git_commit": "",
+  "parent_experiment_id": "commodity_trend_20261223_083833"
+}

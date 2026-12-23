@@ -1,0 +1,44 @@
+{
+  "experiment_id": "crypto_momentum_20261223_083833_gs_fd367230",
+  "name": "Crypto Momentum Baseline [GS: {'strategy_params.CASCADE_THRESHOLD': 2.5, 'strategy_params.OFI_THRESHOLD': 0.15, 'strategy_params.MIN_EDGE': 0.005, 'strategy_params.MAX_HOLD_SECONDS': 180, 'strategy_params.RISK_PER_TRADE_PCT': 0.02}]",
+  "description": "Grid search: {'strategy_params.CASCADE_THRESHOLD': 2.5, 'strategy_params.OFI_THRESHOLD': 0.15, 'strategy_params.MIN_EDGE': 0.005, 'strategy_params.MAX_HOLD_SECONDS': 180, 'strategy_params.RISK_PER_TRADE_PCT': 0.02}",
+  "asset_class": "crypto",
+  "platform": "binance",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "strategy_name": "Momentum_Aggressive",
+  "strategy_params": {
+    "HAWKES_MU": 0.001,
+    "HAWKES_ALPHA": 0.001,
+    "HAWKES_BETA": 0.2,
+    "CASCADE_THRESHOLD": 2.0,
+    "OFI_THRESHOLD": 0.1,
+    "MIN_EDGE": 0.003,
+    "MAX_POSITION_USDT": 5000,
+    "RISK_PER_TRADE_PCT": 0.02,
+    "MAX_HOLD_SECONDS": 180,
+    "MAX_DAILY_DRAWDOWN": 0.1,
+    "SIGNAL_COOLDOWN_SECONDS": 15,
+    "strategy_params": {
+      "CASCADE_THRESHOLD": 2.5,
+      "OFI_THRESHOLD": 0.15,
+      "MIN_EDGE": 0.005,
+      "MAX_HOLD_SECONDS": 180,
+      "RISK_PER_TRADE_PCT": 0.02
+    }
+  },
+  "data_config": {
+    "source": "live",
+    "duration_hours": 2
+  },
+  "risk_params": {
+    "capital": 2000,
+    "target_monthly": 50
+  },
+  "created_at": "2026-12-23T08:38:33.917735",
+  "git_commit": "",
+  "parent_experiment_id": "crypto_momentum_20261223_083833"
+}
