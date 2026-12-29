@@ -1,0 +1,162 @@
+# Liquidation Hunter - Trading Engine Configuration
+# Copy to config/trading.yaml and customize
+
+# =============================================================================
+# ENGINE MODE
+# =============================================================================
+mode: "paper"  # live, paper, backtest, replay
+
+# =============================================================================
+# CAPITAL & TARGETS
+# =============================================================================
+initial_capital: 2000.0          # INR
+target_monthly_profit: 500.0     # INR per month target
+
+# =============================================================================
+# RISK MANAGEMENT
+# =============================================================================
+max_daily_drawdown_pct: 0.05      # 5% daily kill switch
+kill_switch_total_dd: 0.15        # 15% total drawdown kill switch
+max_daily_drawdown_pct: 0.05      # 5% daily DD limit
+max_positions: 10                 # Max concurrent positions
+max_position_pct: 0.20            # 20% max per position
+max_sector_pct: 0.30              # 30% max per sector
+commission_bps: 2.0               # 2 bps commission
+slippage_bps: 1.0                 # 1 bps base slippage
+max_leverage: 1.0                 # No leverage by default
+
+# Kill switches
+kill_switch_daily_dd: 0.05        # 5% daily DD kill switch
+kill_switch_total_dd: 0.15        # 15% total DD kill switch
+
+# =============================================================================
+# DATA FEEDS
+# =============================================================================
+enable_binance: true              # Binance Futures
+enable_delta: false               # Delta Exchange India
+enable_kite_nse: false            # NSE/BSE via Kite Connect
+enable_kite_mcx: false            # MCX via Kite Connect
+enable_kite_ncdex: false          # NCDEX via Kite Connect
+
+# API Keys (set via environment variables in production)
+# binance_api_key: ""             # Set via BINANCE_API_KEY env var
+# binance_api_secret: ""          # Set via BINANCE_API_SECRET env var
+# delta_api_key: ""               # Set via DELTA_API_KEY env var
+# delta_api_secret: ""            # Set via DELTA_API_SECRET env var
+# kite_api_key: ""                # Set via KITE_API_KEY env var
+# kite_access_token: ""           # Set via KITE_ACCESS_TOKEN env var
+
+# =============================================================================
+# STRATEGIES
+# =============================================================================
+strategies:
+  - name: "scalp_crypto"
+    type: "SCALP"
+    symbols: ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+    exchange: "binance"
+    params:
+      cascade_threshold: 2.0
+      ofi_threshold: 0.10
+      min_edge: 0.003
+      max_hold_seconds: 180
+      stop_loss_pct: 0.02
+      take_profit_pct: 0.03
+      risk_per_trade_pct: 0.02
+      cooldown_seconds: 15
+    capital_allocation: 0.30
+
+  - name: "swing_crypto"
+    type: "SWING"
+    symbols: ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
+    exchange: "binance"
+    params:
+      supertrend_period: 10
+      supertrend_multiplier: 3.0
+      max_hold_hours: 4
+      stop_loss_pct: 0.02
+      take_profit_pct: 0.04
+      risk_per_trade_pct: 0.015
+    capital_allocation: 0.30
+
+  - name: "equity_mean_reversion"
+    type: "EQUITY_MEAN_REVERSION"
+    symbols: ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "SBIN", "BHARTIARTL"]
+    exchange: "nse"
+    params:
+      rsi_period: 2
+      oversold: 10
+      overbought: 90
+      max_hold_days: 10
+      stop_loss_pct: 0.03
+      take_profit_pct: 0.05
+    capital_allocation: 0.20
+
+  - name: "commodity_trend"
+    type: "COMMODITY_TREND"
+    symbols: ["GOLD", "SILVER", "CRUDEOIL", "COPPER", "ZINC", "NATURALGAS"]
+    exchange: "mcx"
+    params:
+      supertrend_period: 10
+      supertrend_multiplier: 3.0
+      max_hold_days: 5
+      stop_loss_pct: 0.02
+      take_profit_pct: 0.05
+    capital_allocation: 0.20
+
+# =============================================================================
+# DATA FEEDS
+# =============================================================================
+enable_binance: true
+enable_delta: false
+enable_kite_nse: false
+enable_kite_mcx: false
+enable_kite_ncdex: false
+
+# =============================================================================
+# RISK MANAGEMENT
+# =============================================================================
+max_daily_drawdown_pct: 0.05
+kill_switch_total_dd: 0.15
+max_positions: 10
+max_position_pct: 0.20
+max_sector_pct: 0.30
+commission_bps: 2.0
+slippage_bps: 1.0
+max_leverage: 1.0
+
+# =============================================================================
+# LOGGING & REPORTING
+# =============================================================================
+data_dir: "data"
+log_dir: "logs"
+report_dir: "reports"
+
+# =============================================================================
+# ADVANCED SETTINGS
+# =============================================================================
+# fill_model: "book_sweep"  # or "next_open", "vwap", "fixed_bps"
+# paper_latency_ms: 250
+# paper_latency_jitter_ms: 50
+# taker_fee_rate: 0.0005
+# max_spread_bps: 5
+# max_hold_seconds: 300
+# signal_cooldown_seconds: 30
+# max_open_positions: 3
+# max_daily_drawdown: 0.05
+
+# =============================================================================
+# NOTIFICATIONS (Optional)
+# =============================================================================
+# telegram_bot_token: ""
+# telegram_chat_id: ""
+# slack_webhook: ""
+# email_smtp: ""
+# email_from: ""
+# email_to: ""
+
+# =============================================================================
+# MONITORING (Optional)
+# =============================================================================
+# prometheus_port: 9090
+# grafana_dashboard: ""
+# alert_webhook: ""
