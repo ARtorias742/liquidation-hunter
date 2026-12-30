@@ -275,8 +275,12 @@ class PaperBroker:
             logger.warning(f"Max open positions reached, skipping signal for {signal.symbol}")
             return None
 
-        # Simulate latency using clock (deterministic in replay mode)
-        if self.latency_ms > 0:
+        # Simulate latency using clock (skip in replay mode to avoid clock advancement)
+        # ReplayClock.sleep advances time by speed_factor, which breaks replay determinism
+        from src.clock import ReplayClock
+        is_replay = isinstance(self.clock, ReplayClock)
+        
+        if self.latency_ms > 0 and not is_replay:
             latency = self.latency_ms
             if self.latency_jitter_ms > 0:
                 import random

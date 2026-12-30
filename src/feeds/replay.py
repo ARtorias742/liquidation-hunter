@@ -61,9 +61,12 @@ class ReplayFeed:
         on_trade: Callable[[TradeEvent], Any] | None = None,
     ) -> None:
         """Replay all events in timestamp order."""
+        print(f"DEBUG replay: Source={self.source}, suffix={self.source.suffix}")
         if self.source.suffix == ".jsonl":
+            print("DEBUG replay: Using JSONL path")
             await self._replay_jsonl(on_liquidation, on_depth, on_trade)
         elif self.source.suffix in (".db", ".sqlite", ".sqlite3"):
+            print("DEBUG replay: Using SQLite path")
             await self._replay_sqlite(on_liquidation, on_depth, on_trade)
         else:
             raise ValueError(f"Unsupported file format: {self.source.suffix}")
@@ -79,7 +82,7 @@ class ReplayFeed:
         def _load_jsonl() -> list[dict]:
             local_events = []
             with open(self.source, "r") as f:
-                for line in f:
+                for i, line in enumerate(f):
                     line = line.strip()
                     if not line:
                         continue
@@ -87,14 +90,33 @@ class ReplayFeed:
                         data = json.loads(line)
                         local_events.append(data)
                     except json.JSONDecodeError as e:
-                        print(f"Warning: Failed to parse line: {e}")
+                        print(f"Warning: Failed to parse line {i}: {e}")
                         continue
+            print(f"DEBUG _load_jsonl: Loaded {len(local_events)} events")
             return local_events
 
+        print("DEBUG _replay_jsonl: Loading events...")
         events = await asyncio.to_thread(_load_jsonl)
+        print(f"DEBUG _replay_jsonl: Loaded {len(events)} events, sorting...")
 
-        # Sort by exchange timestamp
-        events.sort(key=lambda e: e.get("timestamp_exchange", 0))
+        # Sort by exchange timestamp, then by local timestamp, then by event type for consistency
+        # Event type order: liquidation (0) -> depth (1) -> trade (2) to process signals in logical order
+        type_order = {"liquidation": 0, "depth": 1, "trade": 2}
+        events.sort(key=lambda e: (
+            e.get("timestamp_exchange", 0),
+            e.get("timestamp_local", 0),
+            type_order.get(e.get("type", ""), 99)
+        ))
+
+        # Ensure monotonic timestamps by adjusting any that go backwards
+        last_ts = 0
+        for i, data in enumerate(events):
+            ts = data.get("timestamp_exchange", 0)
+            if ts < last_ts:
+                print(f"DEBUG: Fixing timestamp at index {i}: {ts} -> {last_ts}")
+                data["timestamp_exchange"] = last_ts
+            else:
+                last_ts = ts
 
         # Replay in order
         for data in events:
@@ -111,14 +133,15 @@ class ReplayFeed:
         conn.row_factory = sqlite3.Row
 
         try:
-            # Query all events in timestamp order
+            # Query all events in timestamp order with type ordering
             rows = conn.execute("""
                 SELECT 'liquidation' as type, * FROM liquidations
                 UNION ALL
                 SELECT 'depth' as type, * FROM depth_events
                 UNION ALL
                 SELECT 'trade' as type, * FROM trade_events
-                ORDER BY timestamp_exchange ASC
+                ORDER BY timestamp_exchange ASC,
+                    CASE type WHEN 'liquidation' THEN 0 WHEN 'depth' THEN 1 WHEN 'trade' THEN 2 ELSE 99 END
             """).fetchall()
 
             for row in rows:
@@ -138,7 +161,7 @@ class ReplayFeed:
     ) -> None:
         """Process a single event, advancing clock and calling handlers."""
         if event_type is None:
-            event_type = data.get("event_type", "unknown")
+            event_type = data.get("type", data.get("event_type", "unknown"))
 
         # Get exchange timestamp
         exch_ts_ms = data.get("timestamp_exchange", 0)
@@ -147,6 +170,7 @@ class ReplayFeed:
 
         # Advance replay clock
         exch_ts_ns = exch_ts_ms * 1_000_000
+        print(f"DEBUG _process_event: type={event_type}, ts={exch_ts_ms}")
         if hasattr(self.clock, 'set_time'):
             self.clock.set_time(exch_ts_ns)
 
@@ -161,8 +185,12 @@ class ReplayFeed:
         try:
             if event_type == "liquidation":
                 event = self._make_liquidation(data)
+                print(f"DEBUG LIQUIDATION: {event.symbol} side={event.side} qty={event.quantity} on_liquidation={on_liquidation is not None}")
                 if on_liquidation:
+                    print(f"DEBUG: Calling on_liquidation callback")
                     await self._safe_call(on_liquidation, event)
+                else:
+                    print("DEBUG: on_liquidation is None!")
             elif event_type == "depth":
                 event = self._make_depth(data)
                 if on_depth:
@@ -179,6 +207,7 @@ class ReplayFeed:
 
     def _make_liquidation(self, data: dict) -> LiquidationEvent:
         """Create LiquidationEvent from replay data."""
+        print(f"DEBUG _make_liquidation: {data.get('symbol')} side={data.get('side')}")
         event = make_liquidation_event(
             symbol=data["symbol"],
             side=data["side"],

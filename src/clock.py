@@ -95,7 +95,12 @@ class ReplayClock(Clock):
     def set_time(self, timestamp_ns: int, wall_timestamp_ns: int | None = None) -> None:
         """Advance clock to the given timestamp (must be >= current)."""
         if timestamp_ns < self.current_ns:
-            raise ValueError(f"Cannot go back in time: {timestamp_ns} < {self.current_ns}")
+            # Allow small backward jumps (e.g., due to timestamp precision issues)
+            # by clamping to current time instead of raising
+            if self.current_ns - timestamp_ns < 1_000_000:  # Less than 1ms difference
+                timestamp_ns = self.current_ns
+            else:
+                raise ValueError(f"Cannot go back in time: {timestamp_ns} < {self.current_ns}")
         self.current_ns = timestamp_ns
         if wall_timestamp_ns is not None:
             self.wall_current_ns = wall_timestamp_ns

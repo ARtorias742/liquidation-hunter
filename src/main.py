@@ -198,7 +198,11 @@ class LiquidationHunter:
         if not self.replay_feed:
             return
 
+        event_count = 0
+        equity_log_interval = 1000  # Log equity every 1000 events
+
         async def on_liquidation(event):
+            print(f"DEBUG _process_replay: on_liquidation called for {event.symbol}")
             await self._on_liquidation(event)
 
         async def on_depth(event):
@@ -207,11 +211,37 @@ class LiquidationHunter:
         async def on_trade(event):
             await self._on_agg_trade(event)
 
+        print("DEBUG _process_replay: Starting replay...")
+        # We need to wrap the callbacks to count events and log equity
+        async def counting_on_liquidation(event):
+            nonlocal event_count
+            await on_liquidation(event)
+            event_count += 1
+            if event_count % equity_log_interval == 0:
+                self.broker.log_equity()
+
+        async def counting_on_depth(event):
+            nonlocal event_count
+            await on_depth(event)
+            event_count += 1
+            if event_count % equity_log_interval == 0:
+                self.broker.log_equity()
+
+        async def counting_on_trade(event):
+            nonlocal event_count
+            await on_trade(event)
+            event_count += 1
+            if event_count % equity_log_interval == 0:
+                self.broker.log_equity()
+
         await self.replay_feed.replay(
-            on_liquidation=on_liquidation,
-            on_depth=on_depth,
-            on_trade=on_trade,
+            on_liquidation=counting_on_liquidation,
+            on_depth=counting_on_depth,
+            on_trade=counting_on_trade,
         )
+        # Final equity log
+        self.broker.log_equity()
+        print("DEBUG _process_replay: Replay completed")
         logger.info("Replay completed")
 
     # ---------------------------------------------------------------------
@@ -222,16 +252,22 @@ class LiquidationHunter:
         """Process liquidation event through Hawkes trackers."""
         tracker = self.hawkes.get_tracker(event.symbol)
         if not tracker:
+            print(f"DEBUG _on_liquidation: No tracker for {event.symbol}")
             return
 
         size_weight = event.size_weight
+        print(f"DEBUG _on_liquidation: {event.symbol} side={event.side} is_long={event.is_long_liquidation} size_weight={size_weight:.2f} ts={event.timestamp_local}")
 
         if event.is_long_liquidation:
             # Long liquidated -> sell pressure -> lambda_long increases
             tracker.update_long(event.timestamp_local, size_weight)
+            lambda_long, lambda_short = tracker.get_intensities()
+            print(f"DEBUG _on_liquidation: after update lambda_long={lambda_long:.4f}, lambda_short={lambda_short:.4f}, cascade={tracker.is_cascade()}, ratio={tracker.get_cascade_ratio():.2f}")
         elif event.is_short_liquidation:
             # Short liquidated -> buy pressure -> lambda_short increases
             tracker.update_short(event.timestamp_local, size_weight)
+            lambda_long, lambda_short = tracker.get_intensities()
+            print(f"DEBUG _on_liquidation: after update lambda_long={lambda_long:.4f}, lambda_short={lambda_short:.4f}, cascade={tracker.is_cascade()}, ratio={tracker.get_cascade_ratio():.2f}")
 
         # Check for cascade and generate signal
         await self._evaluate_symbol(event.symbol)
@@ -247,6 +283,9 @@ class LiquidationHunter:
         # Store for signal evaluation
         self._last_depth[event.symbol] = event
 
+        # Evaluate signals after OFI update
+        await self._evaluate_symbol(event.symbol)
+
     async def _on_agg_trade(self, event) -> None:
         """Process aggregated trade (for reference price)."""
         # Could update last trade price if needed
@@ -258,6 +297,7 @@ class LiquidationHunter:
         mid_price = self.broker.get_mid_price(symbol)
 
         if not tracker or not ofi_state or not mid_price:
+            print(f"DEBUG _evaluate_symbol: Missing data for {symbol} - tracker={tracker is not None}, ofi_state={ofi_state is not None}, mid_price={mid_price}")
             return
 
         # Get implied probability from order book
@@ -266,14 +306,17 @@ class LiquidationHunter:
         if depth and depth.bids and depth.asks:
             implied_prob = implied_probability_from_book(depth.bids, depth.asks)
 
-        # Generate signal
+        # Generate signal with current replay clock time
+        timestamp_ns = self.clock.now_ns() if hasattr(self.clock, 'now_ns') else time.perf_counter_ns()
         signal = self.signal_engine.evaluate(
             symbol=symbol,
             tracker=tracker,
             ofi_state=ofi_state,
             mid_price=mid_price,
             implied_prob=implied_prob,
+            timestamp_ns=timestamp_ns,
         )
+        print(f"DEBUG _evaluate_symbol: {symbol} -> direction={signal.direction}, cascade={signal.cascade_ratio:.2f}, ofi={signal.ofi:.4f}, edge={signal.edge:.4f}, reasons={signal.reasons}")
 
         # Log signal (even if NONE for debugging)
         if signal.direction != signal.direction.NONE:
